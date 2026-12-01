@@ -1,0 +1,2 @@
+# Artists to always reject (AI acts, content farms, anything unwanted).
+# One per line: an artist name or a Deezer artist ID. '#' starts a comment.

@@ -1,0 +1,198 @@
+{
+  "name": "test shoegaze electric",
+  "created": "2026-12-01T22:00:24",
+  "params": {
+    "start": "shoegaze",
+    "hops": 4,
+    "jump": 0.0,
+    "jump_to": "random",
+    "steer": "electric",
+    "artists_per_genre": 2,
+    "depth": [
+      0.3,
+      1.0
+    ],
+    "tracks_per_artist": 2,
+    "track_pick": "random",
+    "similar": 1,
+    "similar_source": "deezer",
+    "similar_tracks": 1,
+    "length": 24,
+    "ai_filter": "normal",
+    "cutoff_year": 2023,
+    "name": "test shoegaze electric",
+    "out_dir": "C:/msys/home/claude/everyPlaylist/playlists",
+    "shuffle": false,
+    "isrc": true,
+    "seed": 7
+  },
+  "genres": [
+    "shoegaze",
+    "modern dream pop",
+    "northamptonshire indie",
+    "sevilla indie"
+  ],
+  "tracks": [
+    {
+      "title": "Sugar Your Mind",
+      "artist": "Swallow",
+      "album": "Blow",
+      "deezer_id": 947038,
+      "link": "https://www.deezer.com/track/947038",
+      "genre": "shoegaze",
+      "role": "seed",
+      "via": "everynoise #105 (track match)",
+      "isrc": "GBAFL9200029"
+    },
+    {
+      "title": "Mensurral",
+      "artist": "Swallow",
+      "album": "Blow",
+      "deezer_id": 947040,
+      "link": "https://www.deezer.com/track/947040",
+      "genre": "shoegaze",
+      "role": "seed",
+      "via": "everynoise #105 (track match)",
+      "isrc": "GBAFL9200030"
+    },
+    {
+      "title": "Shirley Temple Tidal Wave",
+      "artist": "Airiel",
+      "album": "Winks & Kisses: Crackled",
+      "deezer_id": 2194291777,
+      "link": "https://www.deezer.com/track/2194291777",
+      "genre": "shoegaze",
+      "role": "similar",
+      "via": "Deezer related to Swallow",
+      "isrc": "USBHM0510148"
+    },
+    {
+      "title": "Stargazer",
+      "artist": "Stella Luna",
+      "album": "Stargazer",
+      "deezer_id": 11816413,
+      "link": "https://www.deezer.com/track/11816413",
+      "genre": "shoegaze",
+      "role": "seed",
+      "via": "everynoise #151 (track match)",
+      "isrc": "USBHM0510126"
+    },
+    {
+      "title": "Change",
+      "artist": "Stella Luna",
+      "album": "Stargazer",
+      "deezer_id": 11816412,
+      "link": "https://www.deezer.com/track/11816412",
+      "genre": "shoegaze",
+      "role": "seed",
+      "via": "everynoise #151 (track match)",
+      "isrc": "USBHM0510125"
+    },
+    {
+      "title": "Dreamers Tied to Chairs",
+      "artist": "Ashrae Fax",
+      "album": "Never Really Been Into It",
+      "deezer_id": 3063775701,
+      "link": "https://www.deezer.com/track/3063775701",
+      "genre": "modern dream pop",
+      "role": "seed",
+      "via": "everynoise #80 (track match)",
+      "isrc": "QMV8L1316001"
+    },
+    {
+      "title": "CHKN",
+      "artist": "Ashrae Fax",
+      "album": "Never Really Been Into It",
+      "deezer_id": 3063775711,
+      "link": "https://www.deezer.com/track/3063775711",
+      "genre": "modern dream pop",
+      "role": "seed",
+      "via": "everynoise #80 (track match)",
+      "isrc": "QMV8L1316002"
+    },
+    {
+      "title": "Angel",
+      "artist": "Violet Indiana",
+      "album": "Roulette",
+      "deezer_id": 11329109,
+      "link": "https://www.deezer.com/track/11329109",
+      "genre": "modern dream pop",
+      "role": "similar",
+      "via": "Deezer related to Ashrae Fax",
+      "isrc": "GBBRP0000038"
+    },
+    {
+      "title": "With U",
+      "artist": "Occult X",
+      "album": "With U",
+      "deezer_id": 1035204792,
+      "link": "https://www.deezer.com/track/1035204792",
+      "genre": "modern dream pop",
+      "role": "seed",
+      "via": "everynoise #35 (track match)",
+      "isrc": "QZK6Q2038304"
+    },
+    {
+      "title": "Bed",
+      "artist": "Occult X",
+      "album": "Bed",
+      "deezer_id": 1257053872,
+      "link": "https://www.deezer.com/track/1257053872",
+      "genre": "modern dream pop",
+      "role": "seed",
+      "via": "everynoise #35 (track match)",
+      "isrc": "QZDA52122182"
+    },
+    {
+      "title": "How Long Will It Take",
+      "artist": "Orchid Mantis",
+      "album": "How Long Will It Take",
+      "deezer_id": 1913212627,
+      "link": "https://www.deezer.com/track/1913212627",
+      "genre": "modern dream pop",
+      "role": "similar",
+      "via": "Deezer related to Occult X",
+      "isrc": "GX89G2253993"
+    },
+    {
+      "title": "A Nursing Home in Full Swing",
+      "artist": "TANAOU",
+      "album": "A Nursing Home in Full Swing",
+      "deezer_id": 1870269817,
+      "link": "https://www.deezer.com/track/1870269817",
+      "genre": "northamptonshire indie",
+      "role": "seed",
+      "via": "everynoise #37 (track match)",
+      "isrc": "GBUCZ1300021"
+    },
+    {
+      "title": "Astro Muerto",
+      "artist": "Beladrone",
+      "album": "Andévalo",
+      "deezer_id": 1028299932,
+      "link": "https://www.deezer.com/track/1028299932",
+      "genre": "sevilla indie",
+      "role": "seed",
+      "via": "everynoise #28 (track match)",
+      "isrc": "ES11C2001078"
+    },
+    {
+      "title": "Bloody Mary",
+      "artist": "My Yellowstone",
+      "album": "Bloody Mary",
+      "deezer_id": 4109680441,
+      "link": "https://www.deezer.com/track/4109680441",
+      "genre": "sevilla indie",
+      "role": "seed",
+      "via": "everynoise #27 (track match)",
+      "isrc": "DEH742617346"
+    }
+  ],
+  "rejected": [
+    {
+      "artist": "The Brewer's Daughter",
+      "genre": "northamptonshire indie",
+      "reason": "not on Deezer"
+    }
+  ]
+}
