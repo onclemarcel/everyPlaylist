@@ -1,15 +1,28 @@
 """Walks the everynoise genre map and collects Deezer tracks along the way."""
+import math
 from dataclasses import dataclass, field
 
 from .deezer import clean_title, norm
+from .everynoise import AXES, STEER_WORDS
 
-# Direction on the everynoise map, as (dx = left, dy = top) unit vectors.
-STEER = {
-    "organic": (0, 1),        # down
-    "electric": (0, -1),      # up
-    "atmospheric": (-1, 0),   # left
-    "bouncy": (1, 0),         # right
-}
+
+def parse_steer(spec):
+    """'instrumental:2,calm' -> unit vector in the 5D space, or None for no steering."""
+    if not spec or spec == "none":
+        return None
+    v = [0.0] * len(AXES)
+    for part in spec.split(","):
+        word, _, weight = part.strip().lower().partition(":")
+        if word not in STEER_WORDS:
+            raise ValueError(f"unknown steer word '{word}' (use: {', '.join(STEER_WORDS)})")
+        i, sign = STEER_WORDS[word]
+        v[i] += sign * float(weight or 1)
+    n = math.sqrt(sum(x * x for x in v))
+    return [x / n for x in v] if n else None
+
+
+def describe(feat):
+    return " ".join(f"{a} {x:+.1f}" for a, x in zip(AXES, feat))
 
 
 @dataclass
@@ -45,25 +58,47 @@ class Wanderer:
         pool = [g for k, g in self.en.genres().items() if k not in visited]
         return self.rng.choice(pool)
 
-    def _next_genre(self, cur, page, visited):
+    def _pool(self, cur, page):
+        """Candidate next genres for the chosen hop mode, closest first."""
         idx = self.en.genres()
+        if self.o.hop == "5d":
+            return self.en.neighbours(cur, 20)
+        if self.o.hop == "map":                       # on-screen neighbours: acoustic coincidences
+            return self.en.neighbours(cur, 8, space="map")
+        pool = [idx.get(g.name.lower(), g) for g in page.nearby]
+        if len(pool) < 6:                              # short nearby list: top up from 5D space
+            pool += self.en.neighbours(cur, 12)
+        return pool
+
+    def _next_genre(self, cur, page, visited):
         if self.rng.random() < self.o.jump:
             if self.o.jump_to == "mirror" and page.mirror:
-                cands = page.mirror
+                idx = self.en.genres()
+                cands = [idx.get(g.name.lower(), g) for g in page.mirror]
             else:
                 g = self._random_genre(visited)
                 self.log(f"  ~ jump to random genre: {g.name}")
                 return g
         else:
-            cands = page.nearby
-        cands = [idx.get(g.name.lower(), g) for g in cands if g.name.lower() not in visited]
-        if not cands:
+            cands = self._pool(cur, page)
+        seen, uniq = set(visited), []
+        for g in cands:
+            if g.name.lower() not in seen:
+                seen.add(g.name.lower())
+                uniq.append(g)
+        if not uniq:
             return self._random_genre(visited)
-        if self.o.steer in STEER:
-            dx, dy = STEER[self.o.steer]
-            cands.sort(key=lambda g: -((g.left - cur.left) * dx + (g.top - cur.top) * dy))
-            return self.rng.choice(cands[:3])
-        return self.rng.choice(cands[:8])
+        if self.o.steer:
+            fc = self.en.features(cur)
+
+            def score(g):
+                d = [a - b for a, b in zip(self.en.features(g), fc)]
+                progress = sum(x * u for x, u in zip(d, self.o.steer))
+                return progress - self.o.cohesion * math.sqrt(sum(x * x for x in d))
+
+            uniq.sort(key=score, reverse=True)
+            return self.rng.choice(uniq[:3])
+        return self.rng.choice(uniq[:8])
 
     # --- tracks ------------------------------------------------------------------
 
@@ -160,8 +195,9 @@ class Wanderer:
             if self._full():
                 break
             visited.add(cur.name.lower())
-            self.report.genres.append(cur.name)
-            self.log(f"[{hop + 1}/{self.o.hops}] {cur.name}")
+            feat = self.en.features(cur)
+            self.report.genres.append({"name": cur.name, "features": dict(zip(AXES, (round(x, 2) for x in feat)))})
+            self.log(f"[{hop + 1}/{self.o.hops}] {cur.name}   ({describe(feat)})")
             page = self.en.genre_page(cur)
             seeds, tries = 0, 0
             for a in self._seed_pool(page):

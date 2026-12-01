@@ -11,10 +11,31 @@ from pathlib import Path
 
 from .aifilter import AIFilter
 from .deezer import Deezer
-from .everynoise import EveryNoise
-from .wander import STEER, Wanderer
+from .everynoise import STEER_WORDS, EveryNoise
+from .wander import Wanderer, describe, parse_steer
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def steer_spec(s):
+    try:
+        vec = parse_steer(s)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e))
+    return {"spec": s, "vector": vec} if vec else None
+
+
+def show_neighbours(en, name):
+    g = en.find_genre(name)
+    if g is None:
+        print(f"Unknown genre '{name}'.")
+        return 2
+    print(f"{g.name}: {describe(en.features(g))}\n")
+    near5, near2 = en.neighbours(g, 12), en.neighbours(g, 12, space="map")
+    print(f"{'closest in 5D':34} closest on screen")
+    for a, b in zip(near5, near2):
+        print(f"{a.name:34} {b.name}")
+    return 0
 
 
 def depth_range(s):
@@ -37,9 +58,16 @@ def build_parser():
                       help="probability of leaving the neighbourhood at each hop (default 0.1)")
     walk.add_argument("--jump-to", choices=["random", "mirror"], default="random",
                       help="where a jump lands: any genre, or one of the opposite genres")
-    walk.add_argument("--steer", choices=["none", *STEER], default="none",
-                      help="drift direction on the map: organic (down), electric (up), "
-                           "atmospheric (left), bouncy (right)")
+    walk.add_argument("--hop", choices=["nearby", "5d", "map"], default="nearby",
+                      help="next-genre candidates: the genre's own nearby list (default), its closest "
+                           "genres in the 5D acoustic space, or its on-screen neighbours on the 2D page "
+                           "(acoustic coincidences, often very different music)")
+    walk.add_argument("--steer", type=steer_spec, default=None, metavar="WORDS",
+                      help="drift direction in the 5D space, comma-separated words with optional "
+                           "weights, e.g. 'instrumental:2,calm'. Words: " + ", ".join(STEER_WORDS))
+    walk.add_argument("--cohesion", type=float, default=0.5,
+                      help="when steering, penalty for big jumps: 0 = go as far as possible in the "
+                           "direction, 1+ = small cautious steps (default 0.5)")
 
     pick = p.add_argument_group("artists and tracks")
     pick.add_argument("--artists-per-genre", type=int, default=3)
@@ -68,6 +96,8 @@ def build_parser():
                      help="skip the per-track ISRC lookup (faster)")
     out.add_argument("--seed", type=int, help="random seed, to reproduce a run")
     out.add_argument("--list-genres", metavar="TEXT", help="list genres whose name contains TEXT and exit")
+    out.add_argument("--neighbours", metavar="GENRE",
+                     help="show a genre's 5D profile and its closest genres (5D vs on-screen), then exit")
     out.add_argument("--quiet", action="store_true")
     return p
 
@@ -92,6 +122,10 @@ def main(argv=None):
         for g in en.search_genres(o.list_genres):
             print(g.name)
         return 0
+    if o.neighbours is not None:
+        return show_neighbours(en, o.neighbours)
+    steer = o.steer
+    o.steer = steer["vector"] if steer else None
 
     seed = o.seed if o.seed is not None else random.randrange(1_000_000)
     rng = random.Random(seed)
@@ -123,8 +157,9 @@ def main(argv=None):
         for p in picks:
             w.writerow([clean_text(x) for x in (p.title, p.artist, p.album, p.isrc, p.link, p.genre, p.role)])
 
-    params = {k: v for k, v in vars(o).items() if k not in ("list_genres", "quiet")}
+    params = {k: v for k, v in vars(o).items() if k not in ("list_genres", "neighbours", "quiet")}
     params["seed"] = seed
+    params["steer"] = steer["spec"] if steer else None
     base.with_suffix(".json").write_text(json.dumps({
         "name": name,
         "created": datetime.datetime.now().isoformat(timespec="seconds"),

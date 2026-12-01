@@ -19,6 +19,16 @@ the Deezer Windows app. Run from the repo root: `python -m everyplaylist --help`
   UA `everyPlaylist/0.1 (personal playlist script)` gets 200. Keep >= 3 s between requests; pages
   are cached forever.
 - Map axes: up = mechanical/electric, down = organic, left = dense/atmospheric, right = spiky/bouncy.
+  The map is 22,648 x 1,500 px, so raw pixel distance is dominated by the vertical axis.
+- Genre colour = 3 more acoustic dimensions (inferred from extremes, undocumented):
+  R ~ energy (metal high, piano low), G ~ musical/tonal vs noise (white noise/rain low),
+  B ~ instrumentalness (piano/focus high, sertanejo/spoken word low).
+- 2D map proximity is a poor similarity measure. Measured on 47 genres, recall@20 of each genre's
+  own `nearby` list: 2D pixels 13%, 2D z-scored 18%, RGB only 17%, 5D (z-scored map + RGB) 47%
+  (random 0.3%). Example: pune indie is memphis blues' #1 2D neighbour but #1183 in 5D.
+  Implemented as `EveryNoise.features()` / `neighbours()`; `--hop nearby|5d|map`, `--steer`, `--cohesion`.
+- About 5% of everynoise artists have no sample track ("(no sample available)"); they can only be
+  name-matched on Deezer.
 - Deezer advanced search (`artist:"X" track:"Y"`) is unreliable (returns 0 even for Mazzy Star);
   use a plain `"X Y"` query and verify artist + title.
 - Deezer public API has no AI flag on album/track/artist objects (AI tags exist only in the apps).

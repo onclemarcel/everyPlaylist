@@ -26,7 +26,9 @@ Each run writes two files to `playlists/`:
 | `--hops` | 5 | Number of genres visited |
 | `--jump` | 0.1 | Chance per hop of leaving the neighbourhood |
 | `--jump-to` | random | Where a jump lands: `random` genre or a `mirror` (opposite) genre |
-| `--steer` | none | Drift on the map: `organic` (down), `electric` (up), `atmospheric` (left), `bouncy` (right) |
+| `--hop` | nearby | Next-genre candidates: the genre's own `nearby` list, its closest genres in the `5d` space, or its on-screen `map` neighbours (acoustic coincidences) |
+| `--steer` | none | Drift direction in the 5D space, e.g. `instrumental:2,calm` (see below) |
+| `--cohesion` | 0.5 | When steering: 0 = largest possible steps in the direction, 1+ = small cautious steps |
 | `--artists-per-genre` | 3 | Seed artists taken from each genre |
 | `--depth` | 0-1 | Slice of the genre's popularity ranking: `0-0.2` best known, `0.5-1` deep cuts |
 | `--tracks-per-artist` | 2 | Tracks per seed artist |
@@ -38,6 +40,27 @@ Each run writes two files to `playlists/`:
 | `--ai-filter` | normal | `off`, `normal`, `strict` |
 | `--cutoff-year` | 2023 | First release this year or later counts as suspicious |
 | `--name`, `--out-dir`, `--shuffle`, `--no-isrc`, `--seed`, `--quiet` | | Output control |
+| `--list-genres TEXT`, `--neighbours GENRE` | | Explore genre names, or a genre's 5D profile and neighbours |
+
+## The 5D genre space
+
+On everynoise, on-screen closeness is misleading: the page is 22,648 px tall and only 1,500 px
+wide, and the colour of each genre carries three more acoustic dimensions. The generator places
+each genre in a 5D space, each axis rescaled so 0 = average genre:
+
+| Axis | + steer word | - steer word | Source |
+|---|---|---|---|
+| electric | `electric` | `organic` | vertical position (documented) |
+| bouncy | `bouncy` | `atmospheric` | horizontal position (documented) |
+| energy | `energetic` | `calm` | red channel (inferred) |
+| melodic | `melodic` | `noisy` | green channel (inferred) |
+| instrumental | `instrumental` | `vocal` | blue channel (inferred) |
+
+Measured on 47 genres, the 5D neighbours recover 47% of each genre's own `nearby` list, against
+13% for on-screen distance (`python tools/map_vs_nearby.py` reproduces the measurement). Steering keeps the walk close to the current genre while favouring
+steps in the requested direction, and each hop's profile is printed and saved in the JSON report.
+The progression is acoustic, not cultural: blues steered towards `electric,energetic` passes
+through Afro-Cuban music, French bawdy songs, Angolan semba and kuduro before reaching soca.
 
 ## The AI filter
 
