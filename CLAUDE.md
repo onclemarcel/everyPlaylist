@@ -33,7 +33,17 @@ the Deezer Windows app. Run from the repo root: `python -m everyplaylist --help`
   use a plain `"X Y"` query and verify artist + title.
 - Deezer public API has no AI flag on album/track/artist objects (AI tags exist only in the apps).
   Quota: 50 requests / 5 s, error code 4. Some titles contain stray C1 control chars (e.g. `\u0081`).
-- Writing playlists via the API needs an OAuth app; the user chose CSV import instead.
+- Writing playlists via the API needs an OAuth app; the user chose CSV import (works directly in
+  the Deezer Windows app).
+- Deezer track metadata is thin: `bpm` filled for ~28% of tracks, `gain` always (mastering
+  loudness), `rank` (popularity), no audio features. Album `genre_id` = ~26 broad genres, ~12%
+  unknown, and labels are odd (memphis blues albums are mostly "Rock"). `/artist/{id}/top` returns
+  the whole catalogue (up to 100), not strictly sorted by `rank`; top-track items have no dates.
+- Deezer related artists = listener similarity; only ~15% overlap with the everynoise genre page
+  (shoegaze sample). Hence `--similar-source consensus` (default). Duplicate Deezer profiles of one
+  act exist (Malory / MALORY): artists are also de-duplicated by normalised name.
+- `everyplaylist/genrecheck.py`: per-genre Deezer genre profile from track-matched artists, used to
+  reject name-only namesakes.
 
 ## Conventions
 - Each run writes `playlists/<name>.csv` (import) and `<name>.json` (params, seed, genre path,

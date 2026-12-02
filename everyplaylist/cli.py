@@ -12,6 +12,7 @@ from pathlib import Path
 from .aifilter import AIFilter
 from .deezer import Deezer
 from .everynoise import STEER_WORDS, EveryNoise
+from .genrecheck import GenreCheck
 from .wander import Wanderer, describe, parse_steer
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,6 +48,16 @@ def depth_range(s):
         raise argparse.ArgumentTypeError("expected LO-HI with 0 <= LO < HI <= 1, e.g. 0.3-1")
 
 
+def year_range(s):
+    try:
+        a, b = s.split("-")
+        lo, hi = int(a) if a else 0, int(b) if b else 9999
+        assert lo <= hi
+        return lo, hi
+    except Exception:
+        raise argparse.ArgumentTypeError("expected FROM-TO years, e.g. 1985-1999, 2000- or -1979")
+
+
 def build_parser():
     p = argparse.ArgumentParser(
         prog="everyplaylist",
@@ -75,11 +86,24 @@ def build_parser():
                       help="slice of each genre's popularity ranking to pick from: "
                            "0-0.2 = best known, 0.5-1 = deep cuts (default 0-1)")
     pick.add_argument("--tracks-per-artist", type=int, default=2)
+    pick.add_argument("--track-depth", type=depth_range, default=(0.0, 0.25),
+                      help="slice of the artist's songs ranked by Deezer popularity: 0-0.25 = hits "
+                           "(default), 0.5-1 = deep cuts")
     pick.add_argument("--track-pick", choices=["top", "random"], default="random",
-                      help="take the artist's top tracks in order, or at random among the top 10")
+                      help="take tracks from the --track-depth slice in popularity order, or at random")
+    pick.add_argument("--years", type=year_range, default=None, metavar="FROM-TO",
+                      help="only tracks released in these years, e.g. 1985-1999, 2000-, -1979 "
+                           "(release dates of remasters and compilations count as released)")
     pick.add_argument("--similar", type=int, default=1, help="similar artists added per seed artist")
-    pick.add_argument("--similar-source", choices=["deezer", "everynoise"], default="deezer",
-                      help="Deezer 'related artists', or nearest artists on the same everynoise genre map")
+    pick.add_argument("--similar-source", choices=["consensus", "deezer", "everynoise"], default="consensus",
+                      help="consensus (default) = Deezer related artists that everynoise also lists in the "
+                           "genre or a nearby one, falling back to everynoise map neighbours; deezer = "
+                           "Deezer related artists only; everynoise = nearest artists on the genre map")
+    pick.add_argument("--consensus-genres", type=int, default=5,
+                      help="nearby genres whose artists count for consensus (default 5; each new genre "
+                           "page costs one polite everynoise fetch)")
+    pick.add_argument("--no-genre-check", dest="genre_check", action="store_false",
+                      help="accept name-only Deezer matches without checking their Deezer album genres")
     pick.add_argument("--similar-tracks", type=int, default=1, help="tracks per similar artist")
     pick.add_argument("--length", type=int, default=50, help="maximum number of tracks (default 50)")
 
@@ -141,7 +165,8 @@ def main(argv=None):
     dz = Deezer(verbose=not o.quiet)
     ai = AIFilter(dz, o.ai_filter, o.cutoff_year)
     log(f"Start: {start.name}  (seed {seed})")
-    report = Wanderer(en, dz, ai, o, rng, log).run(start)
+    gc = GenreCheck(dz) if o.genre_check else None
+    report = Wanderer(en, dz, ai, o, rng, log, genre_check=gc).run(start)
 
     picks = report.picks
     if o.shuffle:

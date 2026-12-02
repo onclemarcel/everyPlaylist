@@ -11,12 +11,11 @@ API = "https://api.deezer.com/"
 
 
 def norm(s):
-    """Loose name key: no accents, case, punctuation or leading 'the'."""
+    """Loose name key: no accents, case or punctuation ('The Essence' != 'Essence')."""
     s = unicodedata.normalize("NFKD", s or "")
     s = "".join(c for c in s if not unicodedata.combining(c)).lower()
     s = s.replace("&", "and")
-    s = re.sub(r"[^0-9a-zЀ-ӿ぀-ヿ一-鿿가-힯]+", "", s)
-    return s[3:] if s.startswith("the") and len(s) > 5 else s
+    return re.sub(r"[^0-9a-zЀ-ӿ぀-ヿ一-鿿가-힯]+", "", s)
 
 
 def clean_title(t):
@@ -54,12 +53,13 @@ class Deezer:
 
     # --- lookups -------------------------------------------------------------
 
-    def resolve_artist(self, name, example_track=""):
+    def resolve_artist(self, name, example_track="", check=None):
         """Find the Deezer artist for an everynoise name.
 
         First try to match the everynoise sample track (strong evidence that it is the
-        same act, not a namesake). Fall back to an exact-name match with the most fans.
-        Returns (artist_dict, how) or (None, reason).
+        same act, not a namesake). Fall back to exact-name candidates, most fans first,
+        keeping the first one that passes `check(artist)` (e.g. a genre sanity check).
+        Returns (artist_dict, "track" | "name") or (None, "not found" | "namesake").
         """
         key = norm(name)
         title = norm(clean_title(example_track))
@@ -74,13 +74,20 @@ class Deezer:
                  if norm(a["name"]) == key]
         if not cands:
             return None, "not found"
-        best = max(cands, key=lambda a: a.get("nb_fan", 0))
-        return self.artist(best["id"]), "name"
+        for c in sorted(cands, key=lambda a: -a.get("nb_fan", 0)):
+            art = self.artist(c["id"])
+            if check is None or check(art):
+                return art, "name"
+        return None, "namesake"
 
     def artist(self, artist_id):
         return self.get(f"artist/{artist_id}")
 
-    def top_tracks(self, artist_id, limit=15):
+    def genres(self):
+        """Deezer's broad genres, {id: name} (names follow the caller's locale)."""
+        return {g["id"]: g["name"] for g in self.get("genre").get("data", [])}
+
+    def top_tracks(self, artist_id, limit=100):
         return self.get(f"artist/{artist_id}/top", limit=limit).get("data", [])
 
     def related(self, artist_id, limit=20):

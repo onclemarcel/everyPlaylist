@@ -32,9 +32,13 @@ Each run writes two files to `playlists/`:
 | `--artists-per-genre` | 3 | Seed artists taken from each genre |
 | `--depth` | 0-1 | Slice of the genre's popularity ranking: `0-0.2` best known, `0.5-1` deep cuts |
 | `--tracks-per-artist` | 2 | Tracks per seed artist |
-| `--track-pick` | random | `top` = most popular first, `random` = random among the top 10 |
+| `--track-depth` | 0-0.25 | Slice of the artist's songs ranked by Deezer popularity: `0-0.25` hits, `0.5-1` deep cuts |
+| `--track-pick` | random | Take tracks from that slice in popularity order (`top`) or at `random` |
+| `--years` | | Era filter, e.g. `1985-1999`, `2000-`, `-1979` (see the note below) |
 | `--similar` | 1 | Similar artists added after each seed |
-| `--similar-source` | deezer | `deezer` related artists, or `everynoise` nearest artists on the genre map |
+| `--similar-source` | consensus | `consensus`, `deezer` or `everynoise` (see below) |
+| `--consensus-genres` | 5 | Nearby genres whose artists count for consensus |
+| `--no-genre-check` | | Accept name-only Deezer matches without the namesake check |
 | `--similar-tracks` | 1 | Tracks per similar artist |
 | `--length` | 50 | Maximum tracks |
 | `--ai-filter` | normal | `off`, `normal`, `strict` |
@@ -61,6 +65,36 @@ Measured on 47 genres, the 5D neighbours recover 47% of each genre's own `nearby
 steps in the requested direction, and each hop's profile is printed and saved in the JSON report.
 The progression is acoustic, not cultural: blues steered towards `electric,energetic` passes
 through Afro-Cuban music, French bawdy songs, Angolan semba and kuduro before reaching soca.
+
+## Similar artists
+
+Deezer's "related artists" reflect listener behaviour (same scene, era, label); everynoise
+groups artists by sound. In a sample of 12 shoegaze artists, only 15% of Deezer's related
+artists were on the everynoise shoegaze page. The sources:
+
+- `consensus` (default): Deezer related artists that everynoise also lists in the current genre
+  or one of its first `--consensus-genres` nearby genres. Close in both scene and sound, and
+  trusted by the AI filter when they match the everynoise artist. When there is no agreement,
+  falls back to `everynoise`.
+- `deezer`: Deezer related artists only (widest cultural reach, every artist goes through the
+  AI filter).
+- `everynoise`: the artists nearest to the seed on the genre's own map.
+
+## Namesake check
+
+Artists matched on Deezer by name only (no everynoise sample track, or the sample track not
+found) can be a different act with the same name. Each genre gets a profile of Deezer's broad
+album genres, learned from a few of its reliably matched artists (memphis blues: 77% "Rock"
+on Deezer). A name-only candidate whose albums mostly fall outside that profile is skipped, and
+the next candidate with the same name is tried.
+
+## Track selection notes
+
+- Deep cuts skip obvious non-songs (studio chatter, interviews, false starts, skits).
+- `--years` dates each song by the earliest of its versions on Deezer. Deezer dates recordings
+  by the release it carries them on, so older music that survives only on reissues or
+  compilations gets late dates: the filter is reliable from about the 1980s on, and sparse for
+  1950s-60s catalogues.
 
 ## The AI filter
 
