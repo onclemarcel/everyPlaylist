@@ -113,6 +113,25 @@ It catches content-farm artists in general, not only AI ones, and it can miss AI
 like ordinary artists. Check the `rejected` list in the JSON report and use the blocklist for misses.
 For the safest playlists use `--similar-source everynoise --ai-filter strict`.
 
+## Offline index (from an HTTrack mirror)
+
+everynoise is frozen, so a full mirror (made with HTTrack, ~20 GB of HTML) can be turned into a
+compact SQLite index in `cache/everynoise.db`:
+
+```
+python -m everyplaylist.offline build ../EveryNoise/EveryNoise    # HTTrack project folder
+python -m everyplaylist.offline stats
+python -m everyplaylist.offline artist "Slowdive"                 # genres listing an artist
+python -m everyplaylist.offline similar "finnish techno" --by overlap
+```
+
+The builder reads HTTrack's cache archive (`hts-cache/new.zip`, original HTML) once HTTrack has
+finished, then the mirror folder, then the generator's own cache. Besides the genre maps, it reads
+the `everynoise1d-<genre>` pages, which rank every genre against a root genre with two measures:
+`overlap` (shared artists/listeners, about 20 nonzero pairs per genre) and `acoustic distance`
+(the site's own distance over all its audio attributes). The index keeps every nonzero overlap
+and the 200 acoustically nearest genres of each genre, plus a reverse artist → genres table.
+
 ## Notes
 
 - everynoise.com is a frozen snapshot. Pages are cached in `cache/` forever and fetched at most

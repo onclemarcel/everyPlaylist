@@ -45,6 +45,19 @@ the Deezer Windows app. Run from the repo root: `python -m everyplaylist --help`
 - `everyplaylist/genrecheck.py`: per-genre Deezer genre profile from track-matched artists, used to
   reject name-only namesakes.
 
+## Offline mirror (Dec 2026)
+- HTTrack project of everynoise at `../EveryNoise/EveryNoise` (sibling of this repo). HTTrack keeps
+  page bodies in `hts-cache/new.zip` (~2 GB compressed, unreadable while HTTrack runs: the zip
+  directory is written at the end) and writes the mirror folder `everynoise.com/` last;
+  `hts-cache/new.txt` is the readable download log (tab-separated, URL in column 8).
+- `everynoise1d-<slug>.html` (~3.2 MB each, same slug as `engenremap-<slug>`): every genre ranked
+  against the root, row title `overlap: X, acoustic distance: Y`. Sorted by overlap, then by
+  acoustic distance. Overlap is sparse (~20 nonzero per genre). Parses in ~17 ms per page.
+- `everyplaylist/offline.py`: `PageSource` (zip -> mirror folder -> cache), `build()` ->
+  `cache/everynoise.db`, `OfflineDB` queries. `EveryNoise(local=PageSource(...))` reads pages offline.
+- Planned next: `--offline`, route planning (`--from`/`--to` genre sets over overlap + acoustic
+  distance), artist-driven genre loop (Deezer similar artists -> reverse index -> next genre).
+
 ## Conventions
 - Each run writes `playlists/<name>.csv` (import) and `<name>.json` (params, seed, genre path,
   per-track provenance, rejected artists with reasons). Use the JSON to tune options.

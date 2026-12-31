@@ -92,16 +92,68 @@ def _parse_divs(text):
         }
 
 
+def parse_index(text):
+    """Home page (engenremap.html) -> list of Genre."""
+    return [Genre(d["label"], d["href"].split("#")[0], d["top"], d["left"], d["color"], d["size"])
+            for d in _parse_divs(text)
+            if d["kind"] == "item" and d["href"].startswith("engenremap-")]
+
+
+def parse_genre_page(text, genre_name):
+    """Genre page (engenremap-<slug>.html) -> GenrePage with artists, nearby and mirror genres."""
+    page = GenrePage(genre_name)
+    for d in _parse_divs(text):
+        if d["kind"] == "item":
+            m = _EXAMPLE_RE.match(d["title"])
+            sid = d["href"].split("id=", 1)[1] if "id=" in d["href"] else ""
+            page.artists.append(Artist(
+                name=d["label"], rank=d["num"],
+                example_track=m.group(2) if m else "",
+                spotify_id=sid, top=d["top"], left=d["left"], genre=genre_name))
+        else:
+            if not d["href"].startswith("engenremap-") or d["label"].lower() == genre_name.lower():
+                continue
+            g = Genre(d["label"], d["href"].split("#")[0], d["top"], d["left"], d["color"], d["size"])
+            (page.nearby if d["kind"] == "nearbyitem" else page.mirror).append(g)
+    page.artists.sort(key=lambda a: a.rank)
+    return page
+
+
+_SIM_RE = re.compile(
+    r'title="overlap: ([\d.]+), acoustic distance: ([\d.]+)">(\d+)</td>.*?'
+    r'href="everynoise1d-([^"]+)\.html" title="Re-sort[^>]*>([^<]*)</a>', re.S)
+
+
+def parse_similarity(text):
+    """Similarity page (everynoise1d-<slug>.html): every genre ranked against the root genre.
+
+    Returns (root_name, [(name, overlap, acoustic_distance, rank), ...]). `overlap` is shared
+    artists/listeners (0-1, sparse: ~20 genres per root), `acoustic_distance` is the site's own
+    distance over all its audio attributes. The root row has overlap 100 and distance 0.
+    """
+    rows, root = [], None
+    for ov, ac, rank, _slug, name in _SIM_RE.findall(text):
+        name = html.unescape(name)
+        if rank == "1" and float(ac) == 0.0:
+            root = name
+            continue
+        rows.append((name, float(ov), float(ac), int(rank)))
+    return root, rows
+
+
 class EveryNoise:
-    def __init__(self, min_delay=3.0, verbose=True):
+    def __init__(self, min_delay=3.0, verbose=True, local=None):
         self.cache = DiskCache("everynoise")      # site is frozen: cache forever
         self.throttle = Throttle(min_delay)
         self.verbose = verbose
+        self.local = local                        # offline source with .get(slug) -> text | None
         self._index = None
         self._feat = None
 
     def _page(self, slug):
-        text = self.cache.get(slug)
+        text = self.local.get(slug) if self.local else None
+        if text is None:
+            text = self.cache.get(slug)
         if text is None:
             if self.verbose:
                 print(f"  [everynoise] fetching {slug}")
@@ -112,12 +164,7 @@ class EveryNoise:
     def genres(self):
         """All genres from the home page, keyed by lower-case name."""
         if self._index is None:
-            self._index = {}
-            for d in _parse_divs(self._page("engenremap.html")):
-                if d["kind"] != "item" or not d["href"].startswith("engenremap-"):
-                    continue
-                g = Genre(d["label"], d["href"].split("#")[0], d["top"], d["left"], d["color"], d["size"])
-                self._index[g.name.lower()] = g
+            self._index = {g.name.lower(): g for g in parse_index(self._page("engenremap.html"))}
         return self._index
 
     # --- 5D acoustic space: z-scored map position + colour channels -------------
@@ -156,19 +203,4 @@ class EveryNoise:
         return sorted((g for k, g in self.genres().items() if p in k), key=lambda g: -g.size)
 
     def genre_page(self, genre):
-        page = GenrePage(genre.name)
-        for d in _parse_divs(self._page(genre.slug)):
-            if d["kind"] == "item":
-                m = _EXAMPLE_RE.match(d["title"])
-                sid = d["href"].split("id=", 1)[1] if "id=" in d["href"] else ""
-                page.artists.append(Artist(
-                    name=d["label"], rank=d["num"],
-                    example_track=m.group(2) if m else "",
-                    spotify_id=sid, top=d["top"], left=d["left"], genre=genre.name))
-            else:
-                if not d["href"].startswith("engenremap-") or d["label"].lower() == genre.name.lower():
-                    continue
-                g = Genre(d["label"], d["href"].split("#")[0], d["top"], d["left"], d["color"], d["size"])
-                (page.nearby if d["kind"] == "nearbyitem" else page.mirror).append(g)
-        page.artists.sort(key=lambda a: a.rank)
-        return page
+        return parse_genre_page(self._page(genre.slug), genre.name)
